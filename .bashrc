@@ -38,11 +38,75 @@ PS1='[\u@\h \W]\$ '
 # ============================================================
 
 # --- Startup header ---
-echo -e "\e[38;5;114mWelcome back, Antonin\e[0m"
-#curl wttr.in/Paris?format="%l:+%t\n"
-echo "Paris: +10°C"
+# Palette (raw ESC; no \[\] — those are PS1-only)
+c_reset=$'\e[0m'
+c_dim=$'\e[2m'
+c_grn=$'\e[38;5;114m'   # pastel green
+c_blu=$'\e[38;5;117m'   # bright blue
+
+hline() { printf '%s\n' "${c_dim}┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈${c_reset}"; }
+
+# Fast local stats
+load="$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)"
+upt="$(uptime -p 2>/dev/null | sed 's/^up //')"
+
+ram="$(awk '
+  /MemTotal:/     {t=$2}
+  /MemAvailable:/ {a=$2}
+  END{
+    used=t-a
+    printf "%.1f/%.1f GiB used", used/1048576, t/1048576
+  }' /proc/meminfo 2>/dev/null)"
+
+disk="$(df -h ~ 2>/dev/null | awk 'NR==2{printf "%s used / %s (%s)", $3, $2, $5}')"
+
+iface="$(ip route show default 2>/dev/null | awk '{print $5; exit}')"
+lip="$(ip -4 addr show "$iface" 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | head -n1)"
+ssid=""
+if command -v iwgetid >/dev/null 2>&1; then
+  ssid="$(iwgetid -r 2>/dev/null)"
+fi
+
+# Puppy art (literal)
+p1='       __'
+p2=$'  (___()\'`;'
+p3=$'  /,    /`'
+p4=$'  \\\\"--\\\\'
+
+# Header
+printf '%b\n' "${c_grn}Welcome back, Antonin${c_reset}"
+#curl -s wttr.in/Paris?format="%l:+%t\n"
+printf '%b\n' "${c_dim}Paris:${c_reset} ${c_blu}+10°C${c_reset}"
 TZ=Europe/Paris date '+%A %d %B %Y — %H:%M:%S %Z'
-echo
+hline
+
+# Pretty block
+printf '%b%s%b    %bLoad:%b   %b%s%b   %bUptime:%b %b%s%b\n' \
+  "$c_grn" "$p1" "$c_reset" "$c_dim" "$c_reset" "$c_blu" "${load:-?}" "$c_reset" \
+  "$c_dim" "$c_reset" "$c_blu" "${upt:-?}" "$c_reset"
+
+printf '%b%s%b  %bRAM:%b    %b%s%b\n' \
+  "$c_grn" "$p2" "$c_reset" "$c_dim" "$c_reset" "$c_blu" "${ram:-?}" "$c_reset"
+
+printf '%b%s%b   %bDisk:%b   %b%s%b\n' \
+  "$c_grn" "$p3" "$c_reset" "$c_dim" "$c_reset" "$c_blu" "${disk:-?}" "$c_reset"
+
+if [ -n "$iface" ]; then
+  if [ -n "$ssid" ]; then
+    net="${iface} (${ssid})"
+  else
+    net="${iface}"
+  fi
+  printf '%b%s%b    %bNet:%b    %b%s%b   %bIP:%b %b%s%b\n' \
+    "$c_grn" "$p4" "$c_reset" "$c_dim" "$c_reset" "$c_blu" "$net" "$c_reset" \
+    "$c_dim" "$c_reset" "$c_blu" "${lip:-no-ip}" "$c_reset"
+else
+  printf '%b%s%b    %bNet:%b    %bno default route%b\n' \
+    "$c_grn" "$p4" "$c_reset" "$c_dim" "$c_reset" "$c_blu" "$c_reset"
+fi
+
+hline
+printf '\n'
 
 # --- History ---
 export HISTSIZE=50000
