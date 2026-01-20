@@ -37,6 +37,7 @@ PS1='[\u@\h \W]\$ '
 # My additions (interactive only)
 # ============================================================
 
+header() {
 # --- Startup header ---
 # Palette (raw ESC; no \[\] — those are PS1-only)
 c_reset=$'\e[0m'
@@ -107,6 +108,8 @@ fi
 
 hline
 printf '\n'
+}
+header
 
 # --- History ---
 export HISTSIZE=50000
@@ -181,7 +184,7 @@ alias ....='cd ../../..'
 alias -- -='cd -'
 alias h='history'
 alias j='jobs -l'
-alias c='clear'
+alias c='clear && header'
 alias df='df -h'
 alias free='free -h'
 alias du1='du -hd1'
